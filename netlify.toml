@@ -1,0 +1,26 @@
+[build]
+  command = "npm run build"
+  publish = "client/dist"
+  functions = "netlify/functions"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+[functions]
+  node_bundler = "esbuild"
+
+# The API is one function (netlify/functions/api.mjs) wrapping the Express app; it claims
+# /api/* itself via its `config.path`, and functions are matched before redirects.
+
+# Single-page app: everything else serves the client.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# `netlify dev`: runs the function locally with a sandboxed Blobs store.
+[dev]
+  framework = "#custom"
+  command = "npx vite client --port 5173"
+  targetPort = 5173
+  port = 8888

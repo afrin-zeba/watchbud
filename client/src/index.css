@@ -1,0 +1,77 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Outfit', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-ink: #0b0b12;
+  --color-surface: #15151f;
+  --color-raised: #1e1e2b;
+  --color-line: #2c2c3d;
+  --color-muted: #9a9ab0;
+  --color-accent: #ff7a59;
+  --color-gold: #ffc24d;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, rgb(255 122 89 / 0.16), transparent 60%),
+    radial-gradient(50rem 36rem at -10% 110%, rgb(120 90 255 / 0.14), transparent 60%),
+    var(--color-ink);
+  background-attachment: fixed;
+  color: #f4f4f8;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.accent-gradient {
+  background-image: linear-gradient(135deg, var(--color-accent), var(--color-gold));
+}
+.accent-text {
+  background-image: linear-gradient(135deg, var(--color-accent), var(--color-gold));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.shimmer {
+  background: linear-gradient(100deg, var(--color-raised) 30%, #2a2a3c 50%, var(--color-raised) 70%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer {
+    animation: none;
+  }
+}

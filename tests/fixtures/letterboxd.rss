@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:letterboxd="https://letterboxd.com" xmlns:tmdb="https://themoviedb.org">
+  <channel>
+    <title>Letterboxd - tester</title>
+    <item>
+      <title>Parasite, 2019 - ★★★★½</title>
+      <letterboxd:watchedDate>2026-10-01</letterboxd:watchedDate>
+      <letterboxd:filmTitle>Parasite</letterboxd:filmTitle>
+      <letterboxd:filmYear>2019</letterboxd:filmYear>
+      <letterboxd:memberRating>4.5</letterboxd:memberRating>
+      <tmdb:movieId>496243</tmdb:movieId>
+      <description><![CDATA[<p>Great.</p>]]></description>
+    </item>
+    <item>
+      <title>Tom &amp; Jerry, 2021</title>
+      <letterboxd:filmTitle>Tom &amp; Jerry</letterboxd:filmTitle>
+      <letterboxd:filmYear>2021</letterboxd:filmYear>
+      <tmdb:movieId>587807</tmdb:movieId>
+    </item>
+    <item>
+      <title>My favourite heists</title>
+      <description>A list, not a film</description>
+    </item>
+  </channel>
+</rss>
