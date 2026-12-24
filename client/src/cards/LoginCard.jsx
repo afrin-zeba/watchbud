@@ -1,41 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../api.js';
 import { Button, Card, ErrorNote, Title } from '../components/ui.jsx';
-
-const INVITE_KEY = 'watchbud_invite';
-
-/** An invite link looks like /?invite=CODE. Take the code, then clear it from the address bar. */
-function takeInviteFromLink() {
-  let code = '';
-  try {
-    const params = new URLSearchParams(window.location.search);
-    code = params.get('invite') || '';
-    if (code) {
-      params.delete('invite');
-      const qs = params.toString();
-      window.history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
-      sessionStorage.setItem(INVITE_KEY, code);
-    } else {
-      code = sessionStorage.getItem(INVITE_KEY) || '';
-    }
-  } catch {
-    // storage or history unavailable: the field can still be typed into
-  }
-  return code;
-}
 
 export default function LoginCard({ onLogin }) {
   const [name, setName] = useState('');
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [inviteRequired, setInviteRequired] = useState(false);
-  const [code, setCode] = useState(() => takeInviteFromLink());
   const ready = name.trim().length >= 2 && /^\d{4}$/.test(pin);
-
-  useEffect(() => {
-    api.config().then((c) => setInviteRequired(c.inviteRequired)).catch(() => {});
-  }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -43,7 +15,7 @@ export default function LoginCard({ onLogin }) {
     setBusy(true);
     setError('');
     try {
-      onLogin(await api.login(name.trim(), pin, code.trim()));
+      onLogin(await api.login(name.trim(), pin));
     } catch (err) {
       setError(err.message);
       setBusy(false);
@@ -87,24 +59,6 @@ export default function LoginCard({ onLogin }) {
             Keeps your profile yours. Use the same PIN next time.
           </span>
         </label>
-        {inviteRequired && (
-          <label className="block">
-            <span className="mb-1.5 block text-sm text-muted">Invite code</span>
-            <input
-              className={input}
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="From your invite link"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              aria-describedby="invite-help"
-            />
-            <span id="invite-help" className="mt-1.5 block text-xs text-muted">
-              Only needed the first time, to create your account.
-            </span>
-          </label>
-        )}
         <Button type="submit" disabled={!ready || busy} className="w-full">
           {busy ? 'One sec…' : "Let's go"}
         </Button>

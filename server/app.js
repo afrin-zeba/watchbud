@@ -1,5 +1,4 @@
 import express from 'express';
-import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   clearSession, createLockout, hashPin, sessionUserId, setSession, validCredentials, verifyPin,
 } from './auth.js';
@@ -54,18 +53,6 @@ export async function createApp(store, { makeClient } = {}) {
   const providerList = async () => (hasTmdbKey() ? tmdb.providers() : DEMO_PROVIDERS);
 
   // --- auth -------------------------------------------------------------
-  // New accounts need the invite code when SIGNUP_CODE is set; signing in to an existing
-  // account never does. Public, so the login screen knows whether to ask for a code.
-  const inviteRequired = () => Boolean(process.env.SIGNUP_CODE?.trim());
-  const sha = (v) => createHash('sha256').update(String(v)).digest();
-  const inviteMatches = (code) => timingSafeEqual(sha(code ?? ''), sha(process.env.SIGNUP_CODE.trim()));
-  const clientIp = (req) =>
-    String(req.headers['x-nf-client-connection-ip'] || req.headers['x-forwarded-for'] || req.ip || 'unknown')
-      .split(',')[0]
-      .trim();
-
-  app.get('/api/config', (_req, res) => res.json({ inviteRequired: inviteRequired() }));
-
   app.post('/api/login', async (req, res) => {
     const { name, pin } = req.body || {};
     if (!validCredentials(name, pin)) throw fail(400, 'Enter a name (2-30 characters) and a 4-digit PIN');
@@ -75,18 +62,6 @@ export async function createApp(store, { makeClient } = {}) {
     let doc = await loadUser(store, id);
     let created = false;
     if (!doc) {
-      if (inviteRequired()) {
-        // Guessing the code is rate-limited per address, like guessing a PIN is per name.
-        const guard = `invite:${clientIp(req)}`;
-        if (await lockout.isLocked(guard)) throw fail(429, 'Too many wrong invite codes. Try again in 15 minutes.');
-        if (!inviteMatches(String(req.body?.code ?? '').trim())) {
-          await lockout.fail(guard);
-          // 401, not 403: `netlify dev` treats a 403 from a function as a missing static file
-          // and retries /api/login.html and friends, which would hide this message.
-          throw fail(401, 'You need a valid invite code to create an account.');
-        }
-        await lockout.clear(guard);
-      }
       doc = newUser(name, hashPin(pin));
       created = await createUser(store, doc);
       // Lost a race with another sign-up for the same name: treat as an existing user.

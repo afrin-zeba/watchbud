@@ -22,8 +22,7 @@ async function call(method, path, body, extraHeaders) {
 
 export const api = {
   me: () => call('GET', '/me'),
-  config: () => call('GET', '/config'),
-  login: (name, pin, code) => call('POST', '/login', { name, pin, code }),
+  login: (name, pin) => call('POST', '/login', { name, pin }),
   logout: () => call('POST', '/logout'),
   providers: () => call('GET', '/providers'),
   quiz: () => call('GET', '/quiz'),
