@@ -42,5 +42,4 @@ app.listen(port, () => {
   if (!hasClaudeKey()) console.log('  ANTHROPIC_API_KEY not set: only users who add their own key get personalised picks');
   else if (!allowlist().size) console.log('  WATCHBUD_ALLOWLIST empty: nobody can use the server key; others need their own');
   else console.log(`  Server key enabled for: ${[...allowlist()].join(', ')}`);
-  console.log(process.env.SIGNUP_CODE?.trim() ? '  Invite code required for new accounts' : '  SIGNUP_CODE not set: anyone can create an account');
 });

@@ -4,7 +4,9 @@
 
 Tell watchbud which streaming platforms you have and what you're in the mood for, it recommends your next watch
 
-**Live site: [watchbud.netlify.app](https://watchbud.netlify.app/)** (new accounts need an invite code)
+**Live site: [watchbud.netlify.app](https://watchbud.netlify.app/)**
+
+![Your picks as discs on a retro TV, with cast, rating and where to watch](docs/results.jpg)
 
 **Jump to:** [Use it](#how-to-use-it) · [How it works](#how-it-works) · [Bring your own key](#bring-your-own-key-byok) ·
 [Run it locally](#run-it-locally) · [Deploy](#deploy-your-own) · [Settings](#settings) · [Make it yours](#make-it-yours)
@@ -20,13 +22,13 @@ Tell watchbud which streaming platforms you have and what you're in the mood for
 ## How to use it
 
 1. Open [watchbud.netlify.app](https://watchbud.netlify.app/).
-2. Enter a name, a 4-digit PIN and your invite code. Next time you only need the name and PIN.
+2. Enter a name and a 4-digit PIN. This creates your profile; use the same ones next time.
 3. Pick your streaming platforms.
 4. Choose **Quick quiz**, **Pick tags** or **Surprise me**.
 5. Scroll through your discs, or use the ← and → keys. **Flip** shows the plot. **Save**, **Seen it** and **Not for me**
    improve your next picks.
 
-No invite code? [Run your own copy](#run-it-locally). It needs no account and no keys to try.
+Want your own copy? [Run it locally](#run-it-locally). It needs no keys to try.
 
 ## How it works
 
@@ -104,7 +106,6 @@ watchbud is set up for [Netlify](https://www.netlify.com/), including storage.
 1. Fork this repo and import it as a new project in Netlify. [`netlify.toml`](netlify.toml) has the build settings.
 2. Add your [settings](#settings) as environment variables. Mark the keys as secret.
 3. Deploy, then sign up straight away with each name on your allowlist. A name belongs to whoever registers it first.
-4. Invite people with `https://<your-site>.netlify.app/?invite=<your-code>`.
 
 
 ## Settings
@@ -116,7 +117,6 @@ watchbud is set up for [Netlify](https://www.netlify.com/), including storage.
 | `WATCHBUD_ALLOWLIST` | Names that may use the host's key, separated by commas |
 | `WATCHBUD_DAILY_LIMIT` | AI picks per listed person per day on the host's key (default `10`) |
 | `WATCHBUD_GLOBAL_DAILY_LIMIT` | AI picks per day for everyone together on the host's key (default `100`) |
-| `SIGNUP_CODE` | Invite code for new accounts. If empty, anyone can sign up |
 | `SESSION_SECRET` | Signs login cookies. Set a long random value: `openssl rand -hex 32` |
 | `OMDB_API_KEY` | Turns on IMDb ratings |
 | `WATCHBUD_MODEL` | Claude model to use (default `claude-opus-5-5`) |
