@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { BackLink, Button, Card, ErrorNote, Title } from '../components/ui.jsx';
@@ -53,7 +52,7 @@ export default function PlatformsCard({ user, onSaved, onBack }) {
       {!providers && !error && (
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="shimmer aspect-square rounded-2xl" />
+            <div key={i} className="shimmer aspect-square" />
           ))}
         </div>
       )}
@@ -63,35 +62,27 @@ export default function PlatformsCard({ user, onSaved, onBack }) {
           {providers.map((p) => {
             const on = selected.has(p.id);
             return (
-              <motion.button
+              <button
                 key={p.id}
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(p.id)}
-                whileTap={{ scale: 0.93 }}
-                className={`relative flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border p-2 text-center transition-colors ${
-                  on ? 'border-accent bg-accent/10' : 'border-line bg-raised hover:border-muted'
+                className={`relative flex aspect-square flex-col items-center justify-center gap-2 border p-2 text-center transition-colors ${
+                  on ? 'border-accent bg-raised' : 'border-line hover:border-paper'
                 }`}
               >
                 {p.logo ? (
-                  <img src={p.logo} alt="" className="h-11 w-11 rounded-xl" loading="lazy" />
+                  <img src={p.logo} alt="" className="h-11 w-11" loading="lazy" />
                 ) : (
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-line text-sm font-bold">
+                  <span className="flex h-11 w-11 items-center justify-center bg-line text-sm ">
                     {initials(p.name)}
                   </span>
                 )}
                 <span className="line-clamp-2 text-xs leading-tight">{p.name}</span>
                 {on && (
-                  <motion.span
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="accent-gradient absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full text-xs font-bold text-ink"
-                    aria-hidden
-                  >
-                    ✓
-                  </motion.span>
+                  <span className="absolute right-2 top-2 h-2 w-2 bg-accent" aria-hidden />
                 )}
-              </motion.button>
+              </button>
             );
           })}
         </div>

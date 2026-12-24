@@ -1,8 +1,10 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { useState } from 'react';
-import { BackLink, Button, Card } from '../components/ui.jsx';
+import { useEffect, useState } from 'react';
+import { BackLink, Button, Card, MenuRow } from '../components/ui.jsx';
 
-export default function QuizCard({ quiz, onSubmit, onBack }) {
+const pad = (n) => String(n).padStart(2, '0');
+
+export default function QuizCard({ quiz, onQuestion, onSubmit, onBack }) {
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState({}); // questionId -> { choice, text }
   const [direction, setDirection] = useState(1);
@@ -12,6 +14,7 @@ export default function QuizCard({ quiz, onSubmit, onBack }) {
   const q = quiz[index];
   const current = answers[q.id] || { choice: null, text: '' };
   const last = index === quiz.length - 1;
+  useEffect(() => onQuestion(index), [index, onQuestion]);
 
   function advance(nextAnswers) {
     if (last) {
@@ -65,7 +68,7 @@ export default function QuizCard({ quiz, onSubmit, onBack }) {
         maxLength={300}
         placeholder={q.hint || 'Or type your own answer…'}
         aria-label={q.hint || 'Type your own answer'}
-        className="min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-raised px-4 outline-none placeholder:text-muted/60 focus:border-accent"
+        className="min-h-12 min-w-0 flex-1 border border-line bg-raised px-4 text-base outline-none placeholder:text-sm placeholder:text-muted focus:border-paper sm:text-sm"
       />
       <Button type="submit" disabled={!typed} className="shrink-0 px-4">
         {last ? 'Done' : 'Next'}
@@ -74,19 +77,19 @@ export default function QuizCard({ quiz, onSubmit, onBack }) {
   );
 
   return (
-    <Card className="overflow-hidden">
-      <div className="mb-5 flex items-center justify-between">
+    <Card>
+      <div className="flex items-center justify-between text-xs">
         <BackLink onClick={back} />
-        <div className="mb-4 flex gap-1.5" role="progressbar" aria-valuemin={1} aria-valuemax={quiz.length} aria-valuenow={index + 1}>
-          {quiz.map((x, i) => (
-            <span
-              key={x.id}
-              className={`h-1.5 rounded-full transition-all duration-300 ${
-                i === index ? 'accent-gradient w-6' : i < index ? 'w-1.5 bg-accent' : 'w-1.5 bg-line'
-              }`}
-            />
-          ))}
-        </div>
+        <p
+          className="mb-4 text-muted"
+          role="progressbar"
+          aria-label="Quiz progress"
+          aria-valuemin={1}
+          aria-valuemax={quiz.length}
+          aria-valuenow={index + 1}
+        >
+          <span className="text-accent">● REC</span> {pad(index + 1)} / {pad(quiz.length)}
+        </p>
       </div>
 
       <AnimatePresence mode="wait" custom={direction} initial={false}>
@@ -98,35 +101,19 @@ export default function QuizCard({ quiz, onSubmit, onBack }) {
           exit={{ opacity: 0, x: -40 * direction }}
           transition={{ duration: 0.22 }}
         >
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-accent">
-            Question {index + 1} of {quiz.length}
-          </p>
-          <h1 className="mb-5 text-2xl font-bold sm:text-3xl">{q.title}</h1>
+          <h1 className="mb-6 font-serif text-4xl leading-none sm:text-6xl">{q.title}</h1>
 
           {q.freeTextFirst && <div className="mb-3">{textField}</div>}
 
-          <div className="space-y-2.5">
-            {q.options.map((o) => {
-              const on = current.choice === o.id;
-              return (
-                <motion.button
-                  key={o.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => choose(o.id)}
-                  whileTap={{ scale: 0.97 }}
-                  className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border px-4 text-left transition-colors ${
-                    on ? 'border-accent bg-accent/10' : 'border-line bg-raised hover:border-muted'
-                  }`}
-                >
-                  <span className="text-2xl" aria-hidden>{o.emoji}</span>
-                  <span className="font-medium">{o.label}</span>
-                </motion.button>
-              );
-            })}
+          <div className="border-t border-line">
+            {q.options.map((o) => (
+              <MenuRow key={o.id} aria-pressed={current.choice === o.id} onClick={() => choose(o.id)}>
+                {o.label}
+              </MenuRow>
+            ))}
           </div>
 
-          {!q.freeTextFirst && <div className="mt-3">{textField}</div>}
+          {!q.freeTextFirst && <div className="mt-5">{textField}</div>}
         </motion.div>
       </AnimatePresence>
     </Card>

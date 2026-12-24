@@ -10,7 +10,7 @@ const TYPES = [
 function Section({ label, children }) {
   return (
     <div className="mb-3.5">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-muted">{label}</p>
+      <p className="mb-2 text-xs uppercase text-muted">{label}</p>
       <div className="flex flex-wrap gap-2">{children}</div>
     </div>
   );
@@ -46,7 +46,7 @@ export default function TagsCard({ tags, onSubmit, onBack }) {
       </Section>
       <Section label="Vibe">
         {tags.vibes.map((v) => (
-          <Chip key={v.id} selected={vibes.includes(v.id)} onClick={() => toggle(vibes, setVibes, v.id)} className="normal-case">
+          <Chip key={v.id} selected={vibes.includes(v.id)} onClick={() => toggle(vibes, setVibes, v.id)}>
             {v.label}
           </Chip>
         ))}

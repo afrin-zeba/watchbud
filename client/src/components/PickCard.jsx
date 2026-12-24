@@ -1,7 +1,6 @@
-import { motion } from 'framer-motion';
 import { useState } from 'react';
 
-const runtimeLabel = (p) => {
+export const runtimeLabel = (p) => {
   if (p.media_type === 'tv') return p.seasons ? `${p.seasons} season${p.seasons > 1 ? 's' : ''}` : 'Series';
   if (!p.runtime) return 'Movie';
   const h = Math.floor(p.runtime / 60);
@@ -9,117 +8,97 @@ const runtimeLabel = (p) => {
   return h ? `${h}h ${m}m` : `${m}m`;
 };
 
-export default function PickCard({ pick, index, onFeedback }) {
-  const [state, setState] = useState('idle'); // idle | askLiked | saved
-  const hue = (pick.tmdb_id * 47) % 360;
-
+function Row({ label, children, className = '' }) {
   return (
-    <motion.article
-      layout
-      initial={{ opacity: 0, y: 30, scale: 0.96 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.85, y: -20 }}
-      transition={{ type: 'spring', stiffness: 260, damping: 26, delay: index * 0.08 }}
-      className="flex w-[84vw] max-w-sm shrink-0 snap-center flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-xl shadow-black/40 sm:w-auto sm:max-w-none"
-    >
-      <div className="relative aspect-[5/4] sm:aspect-square">
-        {pick.poster ? (
-          <img src={pick.poster} alt={`${pick.title} poster`} className="h-full w-full object-cover object-top" loading="lazy" />
-        ) : (
-          <div
-            className="flex h-full w-full items-center justify-center text-7xl font-extrabold text-white/25"
-            style={{ background: `linear-gradient(140deg, hsl(${hue} 60% 32%), hsl(${(hue + 60) % 360} 55% 16%))` }}
-            aria-hidden
-          >
-            {pick.title[0]}
-          </div>
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-surface via-surface/20 to-transparent" />
-        {pick.rating && (
-          <div className="absolute right-3 top-3 flex items-center gap-1.5 rounded-full bg-black/70 px-3 py-1.5 text-sm font-semibold backdrop-blur">
-            <span className="text-gold" aria-hidden>★</span>
-            {pick.rating.value.toFixed(1)}
-            <span className="text-xs font-normal text-muted">{pick.rating.source}</span>
-          </div>
-        )}
-        <div className="absolute inset-x-0 bottom-0 p-4">
-          <h2 className="text-xl font-bold leading-tight">{pick.title}</h2>
-          <p className="mt-0.5 text-sm text-muted">
-            {[pick.year, runtimeLabel(pick)].filter(Boolean).join(' · ')}
+    <div className={`flex justify-between gap-6 border-t border-line py-1.5 ${className}`}>
+      <dt className="shrink-0 uppercase text-muted">{label}</dt>
+      <dd className="text-right">{children}</dd>
+    </div>
+  );
+}
+
+/** The front disc's credits, or its plot once flipped: top left on laptops, under the disc on phones. */
+export function SpecSheet({ pick, flipped }) {
+  const people = [pick.director, ...pick.cast].filter(Boolean).join(', ');
+  return (
+    <div className="z-20 mt-4 w-full lg:absolute lg:left-10 lg:top-4 lg:mt-0 lg:w-60">
+      <h2 className="mb-2 line-clamp-2 font-serif text-3xl leading-none lg:line-clamp-4 lg:text-4xl">{pick.title}</h2>
+      {flipped ? (
+        <div className="credits text-xs leading-relaxed">
+          <p className="border-t border-line py-2">{pick.plot}</p>
+          <p className="border-t border-line py-2 text-muted">
+            {[...pick.genres.slice(0, 3), runtimeLabel(pick)].join(' / ')}
+            {people && <span className="block lg:hidden">{people}</span>}
           </p>
         </div>
-      </div>
-
-      <div className="flex flex-1 flex-col gap-3 p-4 pt-2">
-        <div className="flex flex-wrap gap-1.5">
-          {pick.genres.slice(0, 3).map((g) => (
-            <span key={g} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted">
-              {g}
-            </span>
-          ))}
-        </div>
-
-        <p className="text-sm leading-relaxed text-white/85">{pick.plot}</p>
-
-        {pick.why && (
-          <p className="rounded-2xl border border-accent/25 bg-accent/10 px-3 py-2 text-sm text-white/90">
-            <span className="font-semibold text-accent">Why you: </span>
-            {pick.why}
-          </p>
-        )}
-
-        {pick.platforms.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-            <span>Watch on</span>
-            {pick.platforms.slice(0, 3).map((p) => (
-              <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full bg-raised py-1 pl-1 pr-2.5 text-white">
-                {p.logo ? (
-                  <img src={p.logo} alt="" className="h-5 w-5 rounded-full" />
-                ) : (
-                  <span className="accent-gradient h-5 w-5 rounded-full" aria-hidden />
-                )}
-                {p.name}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-auto pt-1">
-          {state === 'askLiked' ? (
-            <div className="flex items-center gap-2">
-              <span className="flex-1 text-sm text-muted">Did you like it?</span>
-              <button type="button" onClick={() => onFeedback(pick, 'seen', true)} className="min-h-11 rounded-xl border border-line bg-raised px-4 text-sm hover:border-accent">
-                👍 Yes
-              </button>
-              <button type="button" onClick={() => onFeedback(pick, 'seen', false)} className="min-h-11 rounded-xl border border-line bg-raised px-4 text-sm hover:border-accent">
-                👎 No
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                disabled={state === 'saved'}
-                onClick={() => {
-                  setState('saved');
-                  onFeedback(pick, 'save');
-                }}
-                className={`min-h-11 rounded-xl text-sm font-semibold ${
-                  state === 'saved' ? 'border border-accent text-accent' : 'accent-gradient text-ink'
-                }`}
-              >
-                {state === 'saved' ? '✓ Saved' : '+ Save'}
-              </button>
-              <button type="button" onClick={() => setState('askLiked')} className="min-h-11 rounded-xl border border-line bg-raised text-sm hover:border-muted">
-                Seen it
-              </button>
-              <button type="button" onClick={() => onFeedback(pick, 'not_for_me')} className="min-h-11 rounded-xl border border-line bg-raised text-sm hover:border-muted">
-                Not for me
-              </button>
-            </div>
+      ) : (
+        <dl className="credits text-xs">
+          {pick.director && (
+            <Row label={pick.media_type === 'tv' ? 'Created by' : 'Directed by'} className="max-lg:hidden">
+              {pick.director}
+            </Row>
           )}
-        </div>
+          {pick.year && <Row label="Year">{pick.year}</Row>}
+          {pick.cast.length > 0 && (
+            <Row label="Starring" className="max-lg:hidden">
+              {pick.cast.map((name) => (
+                <span key={name} className="block">{name}</span>
+              ))}
+            </Row>
+          )}
+          {pick.rating && (
+            <Row label={pick.rating.source}>
+              <span className="text-accent" aria-hidden>★</span> {pick.rating.value.toFixed(1)}
+            </Row>
+          )}
+          {pick.platforms.length > 0 && (
+            <Row label="Watch on">{pick.platforms.slice(0, 3).map((p) => p.name).join(', ')}</Row>
+          )}
+        </dl>
+      )}
+    </div>
+  );
+}
+
+const action = 'min-h-11 border-b border-line px-1 uppercase transition-colors hover:border-paper sm:px-3';
+
+/** Why it was picked, and what the viewer can do about it. */
+export function Actions({ pick, counter, flipped, onFlip, saved, onFeedback }) {
+  const [askLiked, setAskLiked] = useState(false);
+  return (
+    <div className="z-20 mx-auto w-full max-w-2xl pt-4 text-center text-xs lg:pt-6">
+      {pick.why && (
+        <p className="mb-2 font-serif text-xl leading-tight sm:text-2xl">
+          <span className="mb-1 block font-sans text-xs uppercase text-accent">Why you</span>
+          {pick.why}
+        </p>
+      )}
+      <div className="flex min-h-11 items-center justify-between gap-2 sm:justify-center sm:gap-4">
+        {askLiked ? (
+          <>
+            <span className="text-muted">Did you like it?</span>
+            <button type="button" onClick={() => onFeedback(pick, 'seen', true)} className={action}>Yes</button>
+            <button type="button" onClick={() => onFeedback(pick, 'seen', false)} className={action}>No</button>
+            <button type="button" onClick={() => setAskLiked(false)} className={action}>Cancel</button>
+          </>
+        ) : (
+          <>
+            {/* Lights up to show the wheel has keyboard focus. */}
+            <span className="hidden whitespace-nowrap text-muted group-focus-visible:text-accent sm:inline">◀ {counter} ▶</span>
+            <button type="button" aria-pressed={flipped} onClick={onFlip} className={action}>Flip</button>
+            <button
+              type="button"
+              disabled={saved}
+              onClick={() => onFeedback(pick, 'save')}
+              className={`${action} ${saved ? 'text-accent' : ''}`}
+            >
+              {saved ? 'Saved' : 'Save'}
+            </button>
+            <button type="button" onClick={() => setAskLiked(true)} className={action}>Seen it</button>
+            <button type="button" onClick={() => onFeedback(pick, 'not_for_me')} className={action}>Not for me</button>
+          </>
+        )}
       </div>
-    </motion.article>
+    </div>
   );
 }
