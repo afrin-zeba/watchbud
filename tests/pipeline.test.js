@@ -22,10 +22,10 @@ beforeEach(() => {
 });
 
 describe('recommend pipeline', () => {
-  it('returns 3-4 picks, all on the user’s platforms, and never repeats them', async () => {
+  it('returns 6-8 picks, all on the user’s platforms, and never repeats them', async () => {
     const first = await recommend({}, user, { mode: 'surprise' });
-    expect(first.picks.length).toBeGreaterThanOrEqual(3);
-    expect(first.picks.length).toBeLessThanOrEqual(4);
+    expect(first.picks.length).toBeGreaterThanOrEqual(6);
+    expect(first.picks.length).toBeLessThanOrEqual(8);
     expect(first.fallbackReason).toBe('no_access');
     for (const p of first.picks) {
       expect(p.platforms.some((pl) => user.platforms.includes(pl.id))).toBe(true);
@@ -51,7 +51,7 @@ describe('recommend pipeline', () => {
     addEntry(user, 'note', { text: 'I hate jump scares' });
     const { picks, engine } = await recommend({ picker }, user, { mode: 'surprise' });
     expect(engine).toBe('claude');
-    expect(picks.length).toBe(3);
+    expect(picks.length).toBe(6);
     expect(picks.every((p) => DEMO_TITLES.some((d) => d.tmdb_id === p.tmdb_id))).toBe(true);
     expect(picks[0].why).toBe('Because you said so.');
     expect(seenContext).toContain('I hate jump scares');
@@ -64,7 +64,7 @@ describe('recommend pipeline', () => {
     const result = await recommend({ picker }, user, { mode: 'surprise' });
     expect(result.engine).toBe('basic');
     expect(result.fallbackReason).toBe('timeout');
-    expect(result.picks.length).toBeGreaterThanOrEqual(3);
+    expect(result.picks.length).toBeGreaterThanOrEqual(6);
   });
 
   it('prefers exact tag matches when there is no model to judge fit', async () => {
@@ -164,7 +164,7 @@ describe('API through the function handler', () => {
     await call('POST', '/api/context', { text: 'No horror please' }, a.cookie);
     const rec = await call('POST', '/api/recommend', { mode: 'quiz', answers: [{ questionId: 'mood', choice: 'light' }] }, a.cookie);
     expect(rec.status).toBe(200);
-    expect(rec.json.picks.length).toBeGreaterThanOrEqual(3);
+    expect(rec.json.picks.length).toBeGreaterThanOrEqual(6);
 
     const b = await call('POST', '/api/login', { name: 'Bala', pin: '4321' });
     const bCtx = await call('GET', '/api/me/context', null, b.cookie);
@@ -242,7 +242,7 @@ describe('Claude access: allowlist, caps and bring-your-own-key', () => {
         messages: {
           async parse(params) {
             if (failWith) throw failWith;
-            const ids = [...params.messages[0].content.matchAll(/\[(movie|tv):(\d+)\]/g)].slice(0, 3);
+            const ids = [...params.messages[0].content.matchAll(/\[(movie|tv):(\d+)\]/g)].slice(0, 6);
             return {
               stop_reason: 'end_turn',
               parsed_output: {
@@ -351,6 +351,7 @@ describe('Claude access: allowlist, caps and bring-your-own-key', () => {
     const { cookie } = await t.signUp('Afrin');
     for (let i = 0; i < 3; i++) expect((await t.picks(cookie, { 'x-anthropic-key': THEIR_KEY })).json.engine).toBe('claude');
     expect(t.clientsBuiltWith).toEqual([THEIR_KEY, THEIR_KEY, THEIR_KEY]);
+    await t.call('DELETE', '/api/me/context', null, cookie); // three rounds use up the sample catalog
     expect((await t.picks(cookie)).json.engine).toBe('claude'); // server allowance still untouched
   });
 
@@ -370,7 +371,7 @@ describe('Claude access: allowlist, caps and bring-your-own-key', () => {
     const res = await t.picks(cookie, { 'x-anthropic-key': THEIR_KEY });
     expect(res.status).toBe(200);
     expect(res.json).toMatchObject({ engine: 'basic', fallbackReason: 'bad_key' });
-    expect(res.json.picks.length).toBeGreaterThanOrEqual(3);
+    expect(res.json.picks.length).toBeGreaterThanOrEqual(6);
     expect(res.raw).not.toContain(THEIR_KEY);
   });
 

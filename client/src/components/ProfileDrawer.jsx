@@ -18,17 +18,29 @@ async function readRatingsCsv(file) {
   return file.text();
 }
 
-function Section({ title, children }) {
+/** `more` stays folded behind a small arrow beside the title. */
+function Section({ title, more, children }) {
+  const heading = <h3 className="text-xs uppercase text-muted">{title}</h3>;
   return (
-    <section className="border-t border-line py-5">
-      <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted">{title}</h3>
+    <section className="border-t border-line pb-5 pt-2">
+      {more ? (
+        <details className="group/more">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-muted hover:text-paper [&::-webkit-details-marker]:hidden">
+            {heading}
+            <span aria-hidden className="text-[10px] transition-transform group-open/more:rotate-180">▼</span>
+          </summary>
+          <div className="space-y-3 pb-4 text-xs leading-relaxed text-muted">{more}</div>
+        </details>
+      ) : (
+        <div className="flex min-h-11 items-center">{heading}</div>
+      )}
       {children}
     </section>
   );
 }
 
 const input =
-  'min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-raised px-4 outline-none placeholder:text-muted/60 focus:border-accent';
+  'min-h-12 min-w-0 flex-1 border border-line bg-raised px-4 outline-none placeholder:text-muted focus:border-paper';
 
 export default function ProfileDrawer({ user, onClose, onUserChange, onEditPlatforms, onLogout }) {
   const [ctx, setCtx] = useState(null);
@@ -112,12 +124,12 @@ export default function ProfileDrawer({ user, onClose, onUserChange, onEditPlatf
   };
 
   return (
-    <div className="fixed inset-0 z-40">
+    <div className="absolute inset-0 z-40">
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+        className="absolute inset-0 bg-black/70"
         onClick={onClose}
       />
       <motion.aside
@@ -132,68 +144,82 @@ export default function ProfileDrawer({ user, onClose, onUserChange, onEditPlatf
       >
         <header className="flex items-center justify-between p-5">
           <div>
-            <p className="text-xs uppercase tracking-widest text-muted">Profile</p>
-            <h2 className="text-2xl font-bold">{user.name}</h2>
+            <p className="text-xs uppercase text-muted">Profile</p>
+            <h2 className="font-serif text-4xl">{user.name}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close profile" className="flex h-11 w-11 items-center justify-center rounded-full border border-line bg-raised text-lg hover:border-muted">
+          <button type="button" onClick={onClose} aria-label="Close profile" className="flex h-11 w-11 items-center justify-center border border-line bg-raised text-lg hover:border-muted">
             ✕
           </button>
         </header>
 
         <div className="flex-1 overflow-y-auto px-5 pb-8">
           <ErrorNote>{error}</ErrorNote>
-          {notice && <p className="mb-4 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">{notice}</p>}
+          {notice && <p className="mb-4 border border-line bg-raised px-4 py-3 text-sm ">{notice}</p>}
 
           <Section title="Streaming platforms">
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-sm text-white/85">{user.platforms.length} selected</p>
+            <div className="-mt-2 flex items-center justify-between gap-3">
+              <p className="text-sm text-paper/85">{user.platforms.length} selected</p>
               <Button variant="ghost" onClick={onEditPlatforms} className="min-h-11 px-4 text-sm">
                 Change
               </Button>
             </div>
           </Section>
 
-          <Section title="Letterboxd">
-            <p className="mb-3 text-sm text-muted">
-              {ctx?.letterboxdCount
-                ? `${ctx.letterboxdCount} films imported. I skip what you’ve seen and learn from your ratings.`
-                : 'Share your ratings so I can learn your taste and skip what you’ve already seen.'}
-            </p>
+          <Section
+            title="Letterboxd"
+            more={
+              <>
+                <p>
+                  {ctx?.letterboxdCount
+                    ? `${ctx.letterboxdCount} films imported. I skip what you’ve seen and learn from your ratings.`
+                    : 'Share your ratings so I can learn your taste and skip what you’ve already seen.'}
+                </p>
+                <p>Username sync reads your public profile: about the 50 most recent entries. For everything, go to Letterboxd → Settings → Data → Export your data, then upload the ZIP or ratings.csv.</p>
+                <Button variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy} className="w-full">
+                  Upload full history
+                </Button>
+                {ctx?.letterboxdCount > 0 && (
+                  <button
+                    type="button"
+                    className="min-h-10 underline hover:text-paper"
+                    onClick={() =>
+                      run(async () => {
+                        await api.letterboxdClear();
+                        onUserChange({ ...user, letterboxdUsername: null });
+                        setUsername('');
+                      })
+                    }
+                  >
+                    Remove Letterboxd data
+                  </button>
+                )}
+              </>
+            }
+          >
             <form onSubmit={syncUsername} className="flex gap-2">
               <input className={input} value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Letterboxd username" aria-label="Letterboxd username" autoCapitalize="none" autoCorrect="off" />
               <Button type="submit" disabled={busy || !username.trim()} className="shrink-0 px-4">
                 Sync
               </Button>
             </form>
-            <p className="mt-2 text-xs text-muted">Username sync reads your public profile: about the 50 most recent entries.</p>
             <input ref={fileRef} type="file" accept=".csv,.zip" onChange={upload} className="hidden" />
-            <Button variant="ghost" onClick={() => fileRef.current?.click()} disabled={busy} className="mt-3 w-full text-sm">
-              Upload full history (export ZIP or ratings.csv)
-            </Button>
-            <p className="mt-2 text-xs text-muted">Letterboxd → Settings → Data → Export your data.</p>
-            {ctx?.letterboxdCount > 0 && (
-              <button
-                type="button"
-                className="mt-2 min-h-10 text-xs text-muted underline hover:text-white"
-                onClick={() =>
-                  run(async () => {
-                    await api.letterboxdClear();
-                    onUserChange({ ...user, letterboxdUsername: null });
-                    setUsername('');
-                  })
-                }
-              >
-                Remove Letterboxd data
-              </button>
-            )}
           </Section>
 
-          <Section title="Personalised picks">
-            <p className="mb-3 text-sm text-muted">
-              {hasKey
-                ? 'Using your own Anthropic key, so picks are matched to your taste.'
-                : 'Picks are ranked by rating unless you add your own Anthropic key, which matches them to your taste.'}
-            </p>
+          <Section
+            title="Personalised picks"
+            more={
+              <>
+                <p>
+                  {hasKey
+                    ? 'Using your own Anthropic key, so picks are matched to your taste.'
+                    : 'Picks are ranked by rating unless you add your own Anthropic key, which matches them to your taste.'}
+                </p>
+                <p>
+                  Your key stays in this browser only and is sent with each request to get your picks. watchbud never stores it. You pay Anthropic directly, a few cents per set of picks. Get one at console.anthropic.com.
+                </p>
+              </>
+            }
+          >
             {hasKey ? (
               <Button variant="ghost" onClick={removeKey} className="w-full text-sm">
                 Remove my key from this browser
@@ -221,13 +247,10 @@ export default function ProfileDrawer({ user, onClose, onUserChange, onEditPlatf
               </form>
             )}
             {keyError && (
-              <p role="alert" className="mt-2 rounded-xl border border-red-400/30 bg-red-500/10 px-3 py-2 text-sm text-red-200">
+              <p role="alert" className="mt-2 border border-accent px-3 py-2 text-sm ">
                 {keyError}
               </p>
             )}
-            <p className="mt-2 text-xs text-muted">
-              Stays in this browser only and is sent with each request to get your picks. watchbud never stores it. You pay Anthropic directly, a few cents per set of picks. Get one at console.anthropic.com.
-            </p>
           </Section>
 
           <Section title="Tell me something">
@@ -243,7 +266,7 @@ export default function ProfileDrawer({ user, onClose, onUserChange, onEditPlatf
             <Section title="Watchlist">
               <ul className="space-y-1.5 text-sm">
                 {ctx.saved.map((s, i) => (
-                  <li key={i} className="rounded-xl bg-raised px-3 py-2">
+                  <li key={i} className="bg-raised px-3 py-2">
                     {s.title} {s.year && <span className="text-muted">({s.year})</span>}
                   </li>
                 ))}
@@ -251,41 +274,46 @@ export default function ProfileDrawer({ user, onClose, onUserChange, onEditPlatf
             </Section>
           )}
 
-          <Section title="What I know about you">
-            {!ctx && <div className="shimmer h-20 rounded-2xl" />}
-            {ctx && ctx.entries.length === 0 && <p className="text-sm text-muted">Nothing yet. Take the quiz or react to a pick and it shows up here.</p>}
-            {ctx && ctx.entries.length > 0 && (
-              <ul className="space-y-1.5">
-                {ctx.entries.map((e) => (
-                  <li key={e.id} className="flex items-start gap-2 rounded-xl bg-raised px-3 py-2 text-sm">
-                    <span className="min-w-0 flex-1 break-words">{e.text}</span>
-                    <button type="button" aria-label={`Forget: ${e.text}`} onClick={() => run(() => api.deleteEntry(e.id))} className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted hover:bg-line hover:text-white">
-                      ✕
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {ctx && ctx.entries.length > 0 && (
-              <div className="mt-3">
-                {confirmClear ? (
-                  <div className="flex items-center gap-2 text-sm">
-                    <span className="flex-1 text-muted">Forget everything above? Can’t be undone.</span>
-                    <button type="button" className="min-h-10 rounded-xl border border-red-400/40 px-3 text-red-200" onClick={() => run(async () => { await api.clearContext(); setConfirmClear(false); })}>
-                      Yes, forget
-                    </button>
-                    <button type="button" className="min-h-10 px-2 text-muted" onClick={() => setConfirmClear(false)}>
-                      Cancel
-                    </button>
-                  </div>
-                ) : (
-                  <button type="button" className="min-h-10 text-xs text-muted underline hover:text-white" onClick={() => setConfirmClear(true)}>
-                    Forget everything
-                  </button>
+          <Section
+            title={`What I know about you${ctx ? ` (${ctx.entries.length})` : ''}`}
+            more={
+              <>
+                {!ctx && <div className="shimmer h-20" />}
+                {ctx && ctx.entries.length === 0 && <p className="text-sm text-muted">Nothing yet. Take the quiz or react to a pick and it shows up here.</p>}
+                {ctx && ctx.entries.length > 0 && (
+                  <ul className="space-y-1.5 text-paper">
+                    {ctx.entries.map((e) => (
+                      <li key={e.id} className="flex items-start gap-2 bg-raised px-3 py-2 text-sm">
+                        <span className="min-w-0 flex-1 break-words">{e.text}</span>
+                        <button type="button" aria-label={`Forget: ${e.text}`} onClick={() => run(() => api.deleteEntry(e.id))} className="-mr-1 flex h-7 w-7 shrink-0 items-center justify-center text-muted hover:bg-line hover:text-paper">
+                          ✕
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </div>
-            )}
-          </Section>
+                {ctx && ctx.entries.length > 0 && (
+                  <div className="mt-3">
+                    {confirmClear ? (
+                      <div className="flex items-center gap-2 text-sm">
+                        <span className="flex-1 text-muted">Forget everything above? Can’t be undone.</span>
+                        <button type="button" className="min-h-10 border border-accent px-3 " onClick={() => run(async () => { await api.clearContext(); setConfirmClear(false); })}>
+                          Yes, forget
+                        </button>
+                        <button type="button" className="min-h-10 px-2 text-muted" onClick={() => setConfirmClear(false)}>
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button type="button" className="min-h-10 text-xs text-muted underline hover:text-paper" onClick={() => setConfirmClear(true)}>
+                        Forget everything
+                      </button>
+                    )}
+                  </div>
+                )}
+              </>
+            }
+          />
 
           <Button variant="ghost" onClick={onLogout} className="mt-2 w-full">
             Log out

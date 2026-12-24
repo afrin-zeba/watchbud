@@ -9,6 +9,15 @@ const MAX_PARALLEL = 4;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const hasTmdbKey = () => Boolean(process.env.TMDB_API_KEY);
+/** Artwork without lettering, best first, plus the title logo. The browser picks whichever keeps faces clear of the hole. */
+function discArt({ posters = [], backdrops = [], logos = [] } = {}) {
+  const ranked = (list) => [...list].sort((a, b) => b.vote_count - a.vote_count || b.vote_average - a.vote_average);
+  const plain = (list, size) => ranked(list.filter((i) => !i.iso_639_1)).slice(0, 4).map((i) => posterUrl(i.file_path, size));
+  const pngs = ranked(logos.filter((l) => l.file_path.endsWith('.png')));
+  const logo = pngs.find((l) => l.iso_639_1 === 'en') || pngs[0];
+  return { art: [...plain(posters, 'w780'), ...plain(backdrops, 'w1280')], logo: posterUrl(logo?.file_path) };
+}
+
 export const posterUrl = (path, size = 'w500') => (path ? `${IMG}/${size}${path}` : null);
 
 /** Shared response cache in storage: cache/<hash> -> { json, fetchedAt }. */
@@ -119,9 +128,12 @@ export function createTmdb(store, fetchImpl = fetch) {
     return out.flat();
   }
 
-  /** Full details for a final pick: runtime, IMDb id, and where it streams in the region. */
-  async function details(type, id) {
-    const d = await get(`/${type}/${id}`, { append_to_response: 'external_ids,watch/providers' });
+  /** Full details for a final pick: runtime, IMDb id, director (creator for series), cast, disc artwork, and where it streams in the region. */
+  async function details(type, id, language) {
+    const d = await get(`/${type}/${id}`, {
+      append_to_response: 'external_ids,watch/providers,credits,images',
+      include_image_language: [...new Set(['en', 'null', language || 'en'])].join(','),
+    });
     const region = d['watch/providers']?.results?.[REGION] || {};
     // A provider can be listed under several tiers (subscription and ad-supported): show it once.
     const seen = new Set();
@@ -132,6 +144,9 @@ export function createTmdb(store, fetchImpl = fetch) {
       imdb_id: d.imdb_id || d.external_ids?.imdb_id || null,
       runtime: d.runtime || d.episode_run_time?.[0] || null,
       seasons: d.number_of_seasons || null,
+      director: (type === 'tv' ? d.created_by?.[0] : d.credits?.crew?.find((c) => c.job === 'Director'))?.name || null,
+      cast: (d.credits?.cast || []).slice(0, 4).map((c) => c.name),
+      disc: discArt(d.images),
       genres: (d.genres || []).map((g) => g.name),
       providers: streams.map((p) => ({
         id: p.provider_id,

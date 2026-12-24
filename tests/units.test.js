@@ -4,6 +4,10 @@ import { createLockout, hashPin, makeToken, readToken, validCredentials, verifyP
 import { parseRatingsCsv, parseRss, validUsername } from '../server/letterboxd.js';
 import { buildDiscoverQueries, filterCandidates, prefsFromQuiz, prefsFromTags, titleKey } from '../server/mapping.js';
 import { basicPicker, validatePicks } from '../server/recommend.js';
+import { frame } from '../client/src/framing.js';
+import { requestLabels } from '../client/src/labels.js';
+import { discPose, hits, project } from '../client/src/wheel.js';
+import { QUIZ, TAGS } from '../server/quiz.js';
 import { createTmdb } from '../server/tmdb.js';
 import { createFileStorage, createMemoryStorage, sessionSecret } from '../server/storage.js';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -111,10 +115,10 @@ describe('candidate filtering and pick validation', () => {
     ]);
   });
 
-  it('basic picker returns at most four of the best-scored', () => {
-    const candidates = [1, 2, 3, 4, 5, 6].map((i) => cand(i, 'movie', { score: i }));
+  it('basic picker returns at most eight of the best-scored', () => {
+    const candidates = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => cand(i, 'movie', { score: i }));
     const picks = basicPicker({ candidates }, () => 0);
-    expect(picks.map((p) => p.tmdb_id)).toEqual([6, 5, 4, 3]);
+    expect(picks.map((p) => p.tmdb_id)).toEqual([10, 9, 8, 7, 6, 5, 4, 3]);
   });
 });
 
@@ -232,6 +236,83 @@ describe('tmdb client', () => {
     const fetchImpl = async () => okRes(detail);
     const d = await createTmdb(createMemoryStorage(), fetchImpl).details('movie', 1);
     expect(d.providers.map((p) => p.name)).toEqual(['JioHotstar', 'Netflix']);
+    expect(d).toMatchObject({ director: null, cast: [] }); // no credits in the response
     delete process.env.TMDB_API_KEY;
+  });
+
+  it('reads the director for films, the creator for series, and the top four cast', async () => {
+    process.env.TMDB_API_KEY = 'k'.repeat(32);
+    const detail = {
+      created_by: [{ name: 'Creator' }],
+      credits: {
+        crew: [{ job: 'Writer', name: 'Writer' }, { job: 'Director', name: 'Director' }],
+        cast: ['A', 'B', 'C', 'D', 'E'].map((name) => ({ name })),
+      },
+    };
+    const tmdb = createTmdb(createMemoryStorage(), async () => okRes(detail));
+    expect(await tmdb.details('movie', 1)).toMatchObject({ director: 'Director', cast: ['A', 'B', 'C', 'D'] });
+    expect((await tmdb.details('tv', 1)).director).toBe('Creator');
+    delete process.env.TMDB_API_KEY;
+  });
+
+  it('lists artwork without lettering, posters before stills, and an English title logo if there is one', async () => {
+    process.env.TMDB_API_KEY = 'k'.repeat(32);
+    const image = (file_path, iso_639_1 = null, vote_count = 0) => ({ file_path, iso_639_1, vote_count, vote_average: 5 });
+    const disc = async (images) =>
+      (await createTmdb(createMemoryStorage(), async () => okRes({ images })).details('movie', 1, 'ta')).disc;
+    const logos = [image('/ta.png', 'ta', 9), image('/en.svg', 'en', 9), image('/en.png', 'en')];
+    const posters = [image('/lettered.jpg', 'en', 9), image('/plain.jpg'), image('/best.jpg', null, 3)];
+    const url = 'https://image.tmdb.org/t/p';
+    expect(await disc({ logos, posters, backdrops: [image('/still.jpg')] })).toEqual({
+      art: [`${url}/w780/best.jpg`, `${url}/w780/plain.jpg`, `${url}/w1280/still.jpg`],
+      logo: `${url}/w500/en.png`,
+    });
+    expect((await disc({ logos: logos.slice(0, 2), posters })).logo).toBe(`${url}/w500/ta.png`);
+    expect(await disc(undefined)).toEqual({ art: [], logo: null });
+    delete process.env.TMDB_API_KEY;
+  });
+});
+
+describe('results screen helpers', () => {
+  it('places discs so that the one drawn under the pointer is the one clicked', () => {
+    const view = { x: 500, y: 400, size: 200 };
+    const [front, next] = [discPose(0), discPose(1)];
+    expect(project(front, [0, 0], view)).toEqual([500, 400]);
+    for (const disc of [front, next, discPose(1, { wide: false }), discPose(0, { flip: 1 })]) {
+      expect(hits(disc, project(disc, [0.7, 0.7], view), view)).toBe(true);
+      expect(hits(disc, project(disc, [0.75, 0.75], view), view)).toBe(false);
+    }
+    expect(hits(front, project(next, [0, 0], view), view)).toBe(false);
+    expect(front.matrix[8]).toBeGreaterThan(0); // printed side towards the viewer
+    expect(discPose(0, { flip: 1 }).matrix[8]).toBeLessThan(0);
+    expect(discPose(1, { flat: true }).matrix).toEqual(front.matrix); // reduced motion never rolls
+  });
+
+  it('frames artwork so the hole, the title and the rim all miss the faces', () => {
+    const poster = { width: 780, height: 1170 };
+    const title = { width: 1.1, height: 0.3 };
+    const face = [0.4, 0.42, 0.2, 0.14]; // dead centre, where the hole would be
+    const best = frame(poster, [face], title);
+    expect(best.cost).toBeLessThan(0.1);
+    const y = best.y + (face[1] + face[3] / 2) * best.height;
+    const x = best.x + (face[0] + face[2] / 2) * best.width;
+    expect(Math.hypot(x, y)).toBeGreaterThan(0.25);
+    for (const f of [best, frame(poster, [], title), frame({ width: 1280, height: 720 }, [face], title)]) {
+      expect(f.x).toBeLessThanOrEqual(-1 + 1e-9); // always covers the whole disc
+      expect(f.y).toBeLessThanOrEqual(-1 + 1e-9);
+      expect(f.x + f.width).toBeGreaterThanOrEqual(1 - 1e-9);
+      expect(f.y + f.height).toBeGreaterThanOrEqual(1 - 1e-9);
+    }
+    expect(frame(poster, [[0, 0, 1, 1]], title).cost).toBeGreaterThan(0.5); // nothing can save a face this big
+  });
+
+  it('labels what the viewer asked for', () => {
+    const catalog = { quiz: QUIZ, tags: TAGS };
+    const answers = [{ questionId: 'mood', choice: 'light' }, { questionId: 'company', choice: null, text: 'my sister' }, { questionId: 'loved', choice: 'skip' }];
+    expect(requestLabels({ mode: 'quiz', answers }, catalog)).toEqual(['Light & funny', 'my sister']);
+    const tags = { genres: ['crime'], vibes: ['hidden'], languages: ['ta'], type: 'tv' };
+    expect(requestLabels({ mode: 'tags', tags }, catalog)).toEqual(['Show', 'crime', 'Hidden gem', 'Tamil']);
+    expect(requestLabels({ mode: 'surprise' }, null)).toEqual(['Surprise me']);
+    expect(requestLabels(null, null)).toEqual([]);
   });
 });

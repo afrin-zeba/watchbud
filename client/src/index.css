@@ -1,30 +1,22 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Outfit', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --color-ink: #0b0b12;
-  --color-surface: #15151f;
-  --color-raised: #1e1e2b;
-  --color-line: #2c2c3d;
-  --color-muted: #9a9ab0;
-  --color-accent: #ff7a59;
-  --color-gold: #ffc24d;
-}
-
-html,
-body,
-#root {
-  height: 100%;
+  --font-sans: 'DM Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-serif: 'Instrument Serif', 'Times New Roman', serif;
+  --color-ink: #0c0c0c;
+  --color-surface: #131312;
+  --color-raised: #1b1b19;
+  --color-line: #38362f;
+  --color-muted: #a39e92;
+  --color-paper: #e9e4d8;
+  --color-accent: #e5392d;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 body {
   margin: 0;
-  background:
-    radial-gradient(60rem 40rem at 85% -10%, rgb(255 122 89 / 0.16), transparent 60%),
-    radial-gradient(50rem 36rem at -10% 110%, rgb(120 90 255 / 0.14), transparent 60%),
-    var(--color-ink);
-  background-attachment: fixed;
-  color: #f4f4f8;
+  background: #050505;
+  color: var(--color-paper);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -37,19 +29,11 @@ button:disabled {
   cursor: not-allowed;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-gold);
-  outline-offset: 2px;
-}
-
-.accent-gradient {
-  background-image: linear-gradient(135deg, var(--color-accent), var(--color-gold));
-}
-.accent-text {
-  background-image: linear-gradient(135deg, var(--color-accent), var(--color-gold));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 }
 
 .no-scrollbar {
@@ -60,7 +44,7 @@ button:disabled {
 }
 
 .shimmer {
-  background: linear-gradient(100deg, var(--color-raised) 30%, #2a2a3c 50%, var(--color-raised) 70%);
+  background: linear-gradient(100deg, var(--color-raised) 30%, #2b2a26 50%, var(--color-raised) 70%);
   background-size: 200% 100%;
   animation: shimmer 1.4s linear infinite;
 }
@@ -70,8 +54,357 @@ button:disabled {
   }
 }
 
+/* --- the television --------------------------------------------------- */
+@property --sweep {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.tv {
+  display: flex;
+  height: 100dvh;
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom))
+    max(6px, env(safe-area-inset-left));
+}
+.tv-screen {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 50% 42%, #23221f, var(--color-ink) 75%);
+  box-shadow: 0 0 0 2px #1d1c1a, 0 0 0 5px #0a0a09;
+}
+/* Switching on: a bright line across the dark tube, which opens into the picture */
+.tv-screen::before,
+.tv-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 50%;
+  z-index: 60;
+  pointer-events: none;
+  background: #050505;
+  border-bottom: 2px solid #fff;
+  box-shadow: 0 0 34px 5px #cfdcff;
+  transform: scaleY(0);
+  transform-origin: top;
+  animation: power-on 0.75s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.tv-screen::after {
+  inset: 50% 0 0;
+  border-width: 2px 0 0;
+  border-top: 2px solid #fff;
+  transform-origin: bottom;
+}
+.tv-panel {
+  display: none;
+}
+@media (min-width: 640px) {
+  .tv {
+    /* walnut veneer, lit from above */
+    padding: 26px;
+    background:
+      linear-gradient(rgb(255 220 170 / 0.12), transparent 14px),
+      repeating-linear-gradient(1.2deg, rgb(20 8 2 / 0.34) 0 2px, transparent 3px 9px, rgb(255 190 120 / 0.05) 10px 12px, transparent 13px 21px),
+      linear-gradient(#5b3219, #371b0c);
+  }
+  .tv-screen {
+    border-radius: 44px / 38px;
+    box-shadow:
+      0 0 0 4px #050505,
+      0 0 0 13px #1c1b19,
+      0 0 0 14px #45423b,
+      0 3px 10px 14px rgb(0 0 0 / 0.55);
+  }
+}
+@media (min-width: 1280px) {
+  .tv-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 26px;
+    width: 156px;
+    margin: -13px -8px -13px 32px;
+    padding: 26px 16px 18px;
+    border-radius: 10px;
+    background: linear-gradient(100deg, #2b2a27, #191816);
+    box-shadow: inset 0 1px 0 #55524a, inset 0 0 0 1px #0a0a09, 0 2px 10px rgb(0 0 0 / 0.5);
+    color: var(--color-paper);
+  }
+}
+.tv-dial {
+  position: relative;
+  width: 116px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.tv-dial i {
+  position: absolute;
+  inset: calc(50% - 8px);
+  font-size: 11px;
+  font-style: normal;
+  line-height: 16px;
+  text-align: center;
+  color: var(--color-muted);
+  transform: rotate(var(--at)) translateY(-50px) rotate(calc(-1 * var(--at)));
+}
+.tv-dial b,
+.tv-knob b {
+  position: absolute;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 47%, var(--color-paper) 47% 53%, transparent 53%) 50% 6% / 100% 26% no-repeat,
+    repeating-conic-gradient(rgb(255 255 255 / 0.05) 0 4deg, rgb(0 0 0 / 0.2) 4deg 8deg),
+    radial-gradient(circle at 38% 30%, #8c887d, #3a3833 58%, #1d1c1a);
+  box-shadow: 0 5px 9px rgb(0 0 0 / 0.6), inset 0 0 0 2px #17160f, inset 0 0 0 3px #6d695f;
+  transition: transform 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.tv-dial b {
+  inset: 20px;
+  transform: rotate(var(--turn));
+}
+.tv-knob {
+  position: relative;
+  width: 72px;
+  padding-top: 80px;
+  font-size: 12px;
+  text-align: center;
+}
+.tv-knob b {
+  inset: 0 0 auto;
+  height: 72px;
+  transform: rotate(-130deg);
+}
+.tv-knob[aria-pressed='true'] b {
+  transform: rotate(50deg);
+}
+.tv-speaker {
+  flex: 1;
+  align-self: stretch;
+  border-radius: 4px;
+  background: repeating-linear-gradient(#070706 0 4px, #35332e 5px 6px, #211f1c 7px 10px);
+  box-shadow: inset 0 0 14px #000;
+}
+.tv-badge {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1;
+}
+.tv-badge i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #ff5a4a;
+  box-shadow: 0 0 9px 2px rgb(255 70 50 / 0.7);
+  vertical-align: middle;
+}
+
+/* What each channel is showing behind the menu. Set dim enough to read over. */
+.tv-picture {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  animation: roll 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* Sign in and platforms: colour bars */
+[data-channel='login'] .tv-picture,
+[data-channel='platforms'] .tv-picture {
+  background:
+    radial-gradient(ellipse 62% 78% at 50% 50%, rgb(12 12 12 / 0.95) 45%, rgb(12 12 12 / 0.35)),
+    linear-gradient(90deg, #1c1c9c 14.28%, #111 0 28.57%, #a3259c 0 42.85%, #111 0 57.14%, #1f9c9c 0 71.42%, #111 0 85.71%, #aaa 0) bottom / 100% 14% no-repeat,
+    linear-gradient(90deg, #b4b0a6 14.28%, #b5ac1f 0 28.57%, #1ea6a6 0 42.85%, #1f9f2c 0 57.14%, #a8259f 0 71.42%, #b3261d 0 85.71%, #2025ad 0);
+}
+/* Tonight and tags: a lamp-lit bottle green, warm in the middle */
+[data-channel='mode'] .tv-picture,
+[data-channel='tags'] .tv-picture {
+  background: radial-gradient(ellipse 70% 60% at 50% 40%, rgb(226 178 104 / 0.17), transparent), radial-gradient(ellipse at 50% 45%, #1f4238, #0f211d 90%);
+}
+.tv-screen:is([data-channel='mode'], [data-channel='tags']) > :is(header, main, div) {
+  --color-accent: #f0bf62;
+  --color-muted: #bccabd;
+  --color-line: #4c6d60;
+}
+/* Quiz: film leader, counting down to your picks */
+[data-channel='quiz'] .tv-picture {
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(rgb(233 228 216 / 0.2), rgb(233 228 216 / 0.2)) 50% 50% / 100% 2px no-repeat,
+    linear-gradient(rgb(233 228 216 / 0.2), rgb(233 228 216 / 0.2)) 50% 50% / 2px 100% no-repeat,
+    radial-gradient(circle, transparent 39.6vh, rgb(233 228 216 / 0.24) 39.8vh 40.2vh, transparent 40.4vh 45.6vh, rgb(233 228 216 / 0.24) 45.8vh 46.2vh, transparent 46.4vh),
+    conic-gradient(rgb(233 228 216 / 0.13) var(--sweep), transparent 0),
+    #1d1b18;
+  animation: roll 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), sweep 4s linear infinite;
+}
+[data-channel='quiz'] .tv-picture span {
+  font-family: var(--font-serif);
+  font-size: 104vh;
+  line-height: 0.7;
+  color: rgb(233 228 216 / 0.07);
+}
+/* Colours never quite line up on an old tube */
+.tv-screen :is(h1, h2) {
+  text-shadow: 1.5px 0 rgb(255 40 60 / 0.45), -1.5px 0 rgb(40 190 255 / 0.4);
+}
+.tv-osd {
+  position: absolute;
+  top: 76px;
+  right: 40px;
+  z-index: 30;
+  pointer-events: none;
+  font-size: 72px;
+  line-height: 1;
+  color: #7dff9a;
+  text-shadow: 0 0 18px rgb(90 255 130 / 0.55);
+  opacity: 0;
+  animation: osd 2.4s;
+}
+
+/* Scanlines, vignette and glass, drawn over everything but never in the way of a tap. */
+.tv-glass {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(112deg, transparent 58%, rgb(255 255 255 / 0.035) 60% 68%, transparent 71% 74%, rgb(255 255 255 / 0.025) 75% 78%, transparent 80%),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.17) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 90px 12px rgb(0 0 0 / 0.65), inset 0 0 6px 1px rgb(233 228 216 / 0.12);
+}
+/* Live grain */
+.tv-glass::after {
+  content: '';
+  position: absolute;
+  inset: -110px;
+  background: var(--grain);
+  opacity: 0.09;
+  animation: grain 0.8s steps(1) infinite;
+}
+/* The pale band that drifts down a filmed television */
+.tv-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 26%;
+  background: linear-gradient(transparent, rgb(233 228 216 / 0.055), transparent);
+  animation: band 7s linear infinite;
+}
+.tv-static {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+  opacity: 0;
+}
+@keyframes power-on {
+  from,
+  40% {
+    transform: none;
+  }
+}
+@keyframes roll {
+  from {
+    transform: translateY(-38%) skewX(-7deg);
+  }
+  55% {
+    transform: translateY(5%) skewX(2deg);
+  }
+}
+@keyframes sweep {
+  to {
+    --sweep: 360deg;
+  }
+}
+@keyframes osd {
+  from,
+  70% {
+    opacity: 1;
+  }
+}
+@keyframes band {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(400%);
+  }
+}
+@keyframes grain {
+  20% {
+    transform: translate(70px, -40px);
+  }
+  40% {
+    transform: translate(-50px, 80px);
+  }
+  60% {
+    transform: translate(90px, 60px);
+  }
+  80% {
+    transform: translate(-80px, -70px);
+  }
+}
+
+/* --- discs --------------------------------------------------------------- */
+.disc-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Controls a disc can pass behind */
+[data-channel='results'] .on-disc button {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  background: linear-gradient(rgb(12 12 12 / 0.78), rgb(12 12 12 / 0.78)) center / 100% 26px no-repeat;
+}
+/* Each credit slides up from behind its rule when a new disc arrives. */
+.credits > * > *,
+.credits > p {
+  animation: credit 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.credits > :nth-child(2) > * {
+  animation-delay: 0.06s;
+}
+.credits > :nth-child(3) > * {
+  animation-delay: 0.12s;
+}
+.credits > :nth-child(n + 4) > * {
+  animation-delay: 0.18s;
+}
+@keyframes credit {
+  from {
+    transform: translateY(100%);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .shimmer {
-    animation: none;
+  .shimmer,
+  .tv-screen::before,
+  .tv-screen::after,
+  .tv-screen *,
+  .tv-glass::before,
+  .tv-glass::after {
+    animation: none !important;
+  }
+  .tv-dial b,
+  .tv-knob b {
+    transition: none;
   }
 }

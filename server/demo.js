@@ -83,6 +83,9 @@ export function demoDetails(type, id) {
     imdb_id: null,
     runtime: d?.runtime ?? null,
     seasons: null,
+    director: null,
+    cast: [],
+    disc: null,
     genres: d?.genres ?? [],
     providers: DEMO_PROVIDERS.filter((p) => d?.providers.includes(p.id)),
   };

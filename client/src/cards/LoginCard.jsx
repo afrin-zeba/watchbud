@@ -51,13 +51,12 @@ export default function LoginCard({ onLogin }) {
   }
 
   const input =
-    'w-full min-h-13 rounded-2xl border border-line bg-raised px-4 text-lg outline-none transition-colors placeholder:text-muted/60 focus:border-accent';
+    'w-full min-h-13 border border-line bg-raised px-4 text-lg outline-none transition-colors placeholder:text-muted focus:border-paper';
 
   return (
     <Card>
-      <div className="mb-6 text-5xl" aria-hidden>🍿</div>
       <Title sub="Tell me who you are and I'll remember your taste. New here? Pick any name and a 4-digit PIN.">
-        Stop scrolling. <span className="accent-text">Start watching.</span>
+        Stop scrolling. <em>Start watching.</em>
       </Title>
       <form onSubmit={submit} className="space-y-4">
         <label className="block">
